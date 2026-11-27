@@ -1,7 +1,6 @@
 "use client";
 
 import type { TestSettings, GeneratorKind, ComparisonMode } from "@/types";
-import { INTERCEPTION_ROUTE_REWRITE_MANIFEST } from "next/dist/shared/lib/constants";
 
 interface TestSettingsPanelProps{
     settings: TestSettings;
