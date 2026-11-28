@@ -1,3 +1,5 @@
+import { exportTraceState } from "next/dist/trace";
+
 export type ComparisonMode = "exact" | "ignore-whitespace";
 
 export type GeneratorKind = "integer" | "array" | "string";
@@ -46,4 +48,30 @@ export interface ExecutionResult {
 export interface ExecuteRequest {
     code: string;
     stdin: string;
+}
+
+export type Verdict = 
+    | "pass"
+    | "mismatch"
+    | "optimized-error"
+    | "reference-error"
+    | "service-error";
+
+export interface TestCaseResult {
+    index: number;
+    testSeed: string;
+    input: string;
+    verdict: Verdict;
+    optimized: ExecutionResult;
+    reference: ExecutionResult;
+}
+
+export interface RunReport {
+    totalTests: number;
+    completed: number;
+    passed: number;
+    finished: boolean;
+    stoppedByUser: boolean;
+    comparison: ComparisonMode;
+    failure: TestCaseResult | null;
 }

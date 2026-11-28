@@ -1,9 +1,11 @@
 "use client";
 
-import type { ExecutionResult, RunState } from "@/types";
+import type { ExecutionResult, RunReport, RunState } from "@/types";
 import StatusBadge from "./StatusBadge";
+import TestRunView from "../testing/TestRunView";
 
 export type Which = "optimized" | "reference";
+export type ResultsTab = "tests" | "single";
 
 interface ResultsPanelProps {
     runState: RunState;
@@ -13,6 +15,9 @@ interface ResultsPanelProps {
     onRunOnce: (which: Which) => void;
     runningWhich: Which | null;
     result: { which: Which; result: ExecutionResult } | null;
+    tab: ResultsTab;
+    onTabChange: (tab: ResultsTab) => void;
+    report: RunReport | null;
 }
 
 function Block({ title, text, tone}: {title: string; text: string; tone?: "error"}) {
@@ -32,6 +37,40 @@ function Block({ title, text, tone}: {title: string; text: string; tone?: "error
 
 }
 
+function SingleRunView({
+    busy,
+    result,
+}: {
+    busy: boolean;
+    result: { which: Which; result: ExecutionResult } | null;
+})  {
+    if (busy) return <p className="text-amber-400">Compiling and running on Judge0…</p>;
+    if (!result)
+        return <p className="text-zinc-600">Type some input on the left and press the Run button.</p>;
+    return(
+        <>
+            <div className="flex flex-wrap items-center gap-3 font-sans">
+                <span className="text-xs text-zinc-400">
+                    {result.which === "optimized" ? "Optimized" : "Reference"} solution
+                </span>
+                <StatusBadge status={result.result.status}/>
+                {result.result.timeSeconds !== null && (
+                    <span className="text-xs text-zinc-500">{result.result.timeSeconds}s</span>
+                )}
+                {result.result.memoryKb !== null && (
+                    <span className="text-xs text-zinc-500">{result.result.memoryKb} KB</span>
+                )}
+            </div>
+            {result.result.status !== "ok" && (
+                <p className="font-sans text-xs text-zinc-400">{result.result.message}</p>
+            )}
+            <Block title="Compiler output" text={result.result.compileOutput} tone="error"/>
+            <Block title="stdout" text={result.result.stdout}/>
+            <Block title="stderr" text={result.result.stderr} tone="error"/>
+        </>
+    );
+}
+
 export default function ResultsPanel({
     runState,
     log,
@@ -40,10 +79,18 @@ export default function ResultsPanel({
     onRunOnce,
     runningWhich,
     result,
+    tab,
+    onTabChange,
+    report,
 }: ResultsPanelProps) {
     const busy = runningWhich !== null;
-    const label =
-        runState=== "running" ? "Running..." : runState === "stopped" ? "Stopped" : "Idle";
+    const running = runState === "running";
+    const label = runState=== "running" ? "Running..." : runState === "stopped" ? "Stopped" : "Idle";
+    
+    const tabClass = (t: ResultsTab) =>
+        `rounded px-2 py-1 text-xs font-semibold uppercase tracking-wider ${
+            tab === t ? "bg-zinc-800 text-zinc-100" : "text-zinc-500 hover:text-zinc-300" 
+        }`;
     return (
         <section className="flex h-72 shrink-0 border-t border-zinc-800 bg-zinc-950">
            
@@ -75,45 +122,33 @@ export default function ResultsPanel({
                     </button>
                 </div>
             </div>
-            
             <div className="flex min-w-0 flex-1 flex-col gap-2 overflow-y-auto p-3 font-mono text-xs">
-                <h2 className="font-sans text-xs font-semibold uppercase tracking-wider text-zinc-500">
-                    Output
-                </h2>
-                {busy && <p className="text-amber-400">Compiling and running on Judge0...</p>}
-                {!busy && !result && (
-                    <p className="text-zinc-600">Type some input on the left and press a Run button.</p>
-                )}
-                {!busy && result && (
-                    <>
-                        <div className="flex flex-wrap items-center gap-3 font-sans">
-                        <span className="text-xs text-zinc-400">
-                            {result.which === "optimized" ? "Optimized" : "Reference"} solution
-                        </span>
-                        <StatusBadge status={result.result.status} />
-                        {result.result.timeSeconds !== null && (
-                            <span className="text-xs text-zinc-500">{result.result.timeSeconds}s</span>
-                        )}
-                        {result.result.memoryKb !== null && (
-                            <span className="text-xs text-zinc-500">{result.result.memoryKb} KB</span>
-                        )}
-                        </div>
-                        {result.result.status !== "ok" && (
-                        <p className="font-sans text-xs text-zinc-400">{result.result.message}</p>
-                        )}
-                        <Block title="Compiler output" text={result.result.compileOutput} tone="error" />
-                        <Block title="stdout" text={result.result.stdout} />
-                        <Block title="stderr" text={result.result.stderr} tone="error" />
-                    </>
+                <div className="flex gap-1 font-sans">
+                <button className={tabClass("tests")} onClick={() => onTabChange("tests")}>
+                    Test run
+                </button>
+                <button className={tabClass("single")} onClick={() => onTabChange("single")}>
+                    Single run
+                </button>
+                </div>
+                {tab === "tests" ? (
+                    <TestRunView report={report} running={running} onUseAsInput={onStdinChange} />
+                ) : (
+                    <SingleRunView busy={busy} result={result} />
                 )}
             </div>
-            <div className="flex w-72 shrink-0 flex-col border-zinc-800">
+
+            <div className="flex w-72 shrink-0 flex-col border-l border-zinc-800">
                 <header className="flex items-center gap-3 border-b border-zinc-800 px-3 py-2">
-                    <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">Log</h2>
-                    <span className="text-xs text-zinc-500">. {label}</span>
+                <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">Log</h2>
+                <span className="text-xs text-zinc-500">● {label}</span>
                 </header>
                 <div className="flex-1 overflow-y-auto px-3 py-2 font-mono text-xs text-zinc-400">
-                    {log.length === 0 ? <p className="text-zinc-600">Nothing yet.</p> : log.map((l, i) => <p key={i}>{l}</p>)}
+                {log.length === 0 ? (
+                    <p className="text-zinc-600">Nothing yet.</p>
+                ) : (
+                    log.map((l, i) => <p key={i}>{l}</p>)
+                )}
                 </div>
             </div>
         </section>

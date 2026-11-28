@@ -36,7 +36,7 @@ int main() {
 
 export const DEFAULT_SETTINGS: TestSettings = {
     generator: "array",
-    testCount: 50,
+    testCount: 20,
     minValue: 1,
     maxValue: 1000000000,
     minLength: 1,

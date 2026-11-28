@@ -1,14 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { act, useRef, useState } from "react";
 import TopBar from "@/components/layout/TopBar";
 import ProjectSidebar from "@/components/dashboard/ProjectSidebar";
 import CodeEditor from "@/components/editor/CodeEditor";
 import TestSettingsPanel from "@/components/testing/TestSettingsPanel";
-import ResultsPanel, { type Which } from "@/components/results/ResultsPanel";
+import ResultsPanel, { type ResultsTab, type Which } from "@/components/results/ResultsPanel";
 import { createProject } from "@/lib/defaults";
 import { executeCpp } from "@/lib/execute-client";
-import type { ExecutionResult, Project, RunState } from "@/types";
+import { validateSettings } from "@/lib/generator";
+import { runDifferentialTests } from "@/lib/testing-engine";
+import type { ExecutionResult, Project, RunReport, RunState } from "@/types";
 
 export default function Workspace() {
     const [projects, setProjects] = useState<Project[]>(() => [createProject("Array sum")]);
@@ -22,7 +24,13 @@ export default function Workspace() {
         null,
     );
 
+    const [report, setReport] = useState<RunReport | null>(null);
+    const [tab,setTab] = useState<ResultsTab>("tests");
+
+    const stopRequested = useRef(false);
+
     const active = projects.find((p) => p.id === activeId) ?? projects[0];
+
 
     function updateActive(changes: Partial<Project>) {
         setProjects((all) =>
@@ -41,10 +49,29 @@ export default function Workspace() {
         setActiveId(project.id);
     }
 
-    function handleRun() {
+    async function handleRun() {
+        const problem = validateSettings(active.settings);
+        if (problem){
+            addLog(`Can't start: ${problem}`);
+            setTab("tests");
+            return;
+        }
+        stopRequested.current = false;
         setRunState("running");
+        setTab("tests");
         addLog(`Started run: ${active.settings.testCount} tests, seed "${active.settings.seed}"`);
-        addLog("(The real testing engine arrives on Day 3.)");
+        
+        const final = await runDifferentialTests({
+            optimizedCode: active.optimizedCode,
+            referenceCode: active.referenceCode,
+            settings: active.settings,
+            onUpdate: setReport,
+            shouldStop: () => stopRequested.current,
+        });
+        setRunState (final.stoppedByUser ? "stopped" : "idle");
+        if (final.failure)      addLog(`Test #${final.failure.index}: ${final.failure.verdict}`);
+        else if (final.stoppedByUser)   addLog(`Stopped after ${final.completed} tests.`);
+        else    addLog(`All ${final.totalTests} tests passed.`);
     }
 
     function handleStop() {
@@ -58,6 +85,7 @@ export default function Workspace() {
         addLog(`Running ${which} solution on Judge0…`);
         const result = await executeCpp({ code, stdin });
         setLastResult({ which, result });
+        setTab("single");
         setRunningWhich(null);
         addLog(`${which}: ${result.status}${result.timeSeconds !== null ? ` (${result.timeSeconds}s)` : ""}`);
     }
@@ -94,7 +122,7 @@ export default function Workspace() {
                         value={active.optimizedCode}
                         onChange={(optimizedCode) => updateActive({ optimizedCode })}
                     />
-                        <CodeEditor
+                    <CodeEditor
                         key={`ref-${active.id}`}
                         title="Reference solution"
                         subtitle="brute force, trusted"
@@ -118,6 +146,9 @@ export default function Workspace() {
                 onRunOnce={handleRunOnce}
                 runningWhich={runningWhich}
                 result={lastResult}
+                tab={tab}
+                onTabChange={setTab}
+                report={report}
             />
         </div>
     );

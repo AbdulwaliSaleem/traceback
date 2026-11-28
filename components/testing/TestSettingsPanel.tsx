@@ -2,38 +2,37 @@
 
 import type { TestSettings, GeneratorKind, ComparisonMode } from "@/types";
 
-interface TestSettingsPanelProps{
+interface TestSettingsPanelProps {
     settings: TestSettings;
     onChange: (settings: TestSettings) => void;
     disabled: boolean;
 }
 
-function Field({ label, children}: {label: string, children: React.ReactNode}) {
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
     return (
         <label className="flex flex-col gap-1">
             <span className="text-xs text-zinc-400">{label}</span>
             {children}
         </label>
     );
-}
-
-const inputClass = "rounded-md border border-zinc-800 bg-zinc-900 px-2 py-1.5 text-sm text-zinc-100 focus:border-emerald-500 focus:outline-none disabled:opacity-50";
-
-export default function TestSettingsPanel({
-    settings,
-    onChange,
-    disabled,
-}: TestSettingsPanelProps){
-    function set<K extends keyof TestSettings>(key: K, value: TestSettings[K]) {
-        onChange({ ...settings, [key]: value });
     }
-    const usesLength = settings.generator !== "integer";
+    const inputClass ="rounded-md border border-zinc-800 bg-zinc-900 px-2 py-1.5 text-sm text-zinc-100 focus:border-emerald-500 focus:outline-none disabled:opacity-50";
+
+    export default function TestSettingsPanel({
+        settings,
+        onChange,
+        disabled,
+    }: TestSettingsPanelProps) {
+        function set<K extends keyof TestSettings>(key: K, value: TestSettings[K]) {
+            onChange({ ...settings, [key]: value });
+        }
 
     return (
         <aside className="flex w-64 shrink-0 flex-col gap-4 overflow-y-auto border-l border-zinc-800 bg-zinc-950 p-4">
             <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
-                Test Settings
+                Test settings
             </h2>
+
             <Field label="Input type">
                 <select
                     className={inputClass}
@@ -42,30 +41,29 @@ export default function TestSettingsPanel({
                     onChange={(e) => set("generator", e.target.value as GeneratorKind)}
                 >
                     <option value="integer">Single integer</option>
-                    <option value="array">Array of integers</option>
-                    <option value="string">String</option>
+                    <option value="array">Array: n, then n integers</option>
                 </select>
             </Field>
-            <Field label="Number of tests">
+
+            <Field label="Number of tests (max 200)">
                 <input
                     type="number"
                     min={1}
-                    max={1000}
+                    max={200}
                     className={inputClass}
                     disabled={disabled}
                     value={settings.testCount}
                     onChange={(e) => set("testCount", Number(e.target.value))}
                 />
             </Field>
-            {settings.generator !== "string" && (
                 <div className="grid grid-cols-2 gap-2">
                     <Field label="Min value">
                         <input
-                        type="number"
-                        className={inputClass}
-                        disabled={disabled}
-                        value={settings.minValue}
-                        onChange={(e) => set("minValue", Number(e.target.value))}
+                            type="number"
+                            className={inputClass}
+                            disabled={disabled}
+                            value={settings.minValue}
+                            onChange={(e) => set("minValue", Number(e.target.value))}
                         />
                     </Field>
                     <Field label="Max value">
@@ -78,13 +76,12 @@ export default function TestSettingsPanel({
                         />
                     </Field>
                 </div>
-            )}
-            {usesLength && (
+                {settings.generator === "array" && (
                     <div className="grid grid-cols-2 gap-2">
                         <Field label="Min length">
                             <input
                                 type="number"
-                                min={0}
+                                min={1}
                                 className={inputClass}
                                 disabled={disabled}
                                 value={settings.minLength}
@@ -94,7 +91,7 @@ export default function TestSettingsPanel({
                         <Field label="Max length">
                             <input
                                 type="number"
-                                min={0}
+                                min={1}
                                 className={inputClass}
                                 disabled={disabled}
                                 value={settings.maxLength}
@@ -104,35 +101,25 @@ export default function TestSettingsPanel({
                     </div>
                 )}
 
-                {settings.generator === "string" && (
-                    <Field label="Alphabet">
-                        <input
-                            className={`${inputClass} font-mono`}
-                            disabled={disabled}
-                            value={settings.alphabet}
-                            onChange={(e) => set("alphabet", e.target.value)}
-                        />
-                    </Field>
-                )}
-                    <Field label="Random seed">
-                        <input
+                <Field label="Random seed">
+                    <input
                         className={`${inputClass} font-mono`}
                         disabled={disabled}
                         value={settings.seed}
                         onChange={(e) => set("seed", e.target.value)}
-                        />
-                    </Field>
-                    <Field label="Output comparison">
-                        <select
-                            className={inputClass}
-                            disabled={disabled}
-                            value={settings.comparison}
-                            onChange={(e) => set("comparison", e.target.value as ComparisonMode)}
-                            >
-                            <option value="exact">Exact match</option>
-                            <option value="ignore-whitespace">Ignore extra whitespace</option>
-                        </select>
-                    </Field>
+                    />
+                </Field>
+                <Field label="Output comparison">
+                    <select
+                        className={inputClass}
+                        disabled={disabled}
+                        value={settings.comparison}
+                        onChange={(e) => set("comparison", e.target.value as ComparisonMode)}
+                    >
+                        <option value="exact">Exact match</option>
+                        <option value="ignore-whitespace">Ignore extra whitespace</option>
+                    </select>
+                </Field>
         </aside>
     );
 }
