@@ -1,7 +1,7 @@
 import type { ExecutionResult, ExecutionStatus } from "@/types";
 
 const JUDGE0_URL = process.env.JUDGE0_URL ?? "https://ce.judge0.com";
-const CPP_LANGUAGUE_ID = 105;
+const CPP_LANGUAGE_ID = 105;
 const CPU_TIME_LIMIT_SECONDS = 2;
 const POLL_INTERVAL_MS = 700;
 const MAX_WAIT_MS = 25_000;
@@ -53,7 +53,7 @@ export async function runCpp(code: string, stdin: string): Promise<ExecutionResu
             method: "POST",
             headers: { "Content-Type": "application/json"},
             body: JSON.stringify({
-                language_id: CPP_LANGUAGUE_ID,
+                language_id: CPP_LANGUAGE_ID,
                 source_code: toBase64(code),
                 stdin: toBase64(stdin),
                 cpu_time_limit: CPU_TIME_LIMIT_SECONDS,
@@ -84,7 +84,7 @@ export async function runCpp(code: string, stdin: string): Promise<ExecutionResu
         return {
             status,
             stdout: fromBase64(sub.stdout),
-            stderr: fromBase64(sub.stdout),
+            stderr: fromBase64(sub.stderr),
             compileOutput: fromBase64( sub.compile_output),
             message:
                 status === "service-error"

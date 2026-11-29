@@ -41,7 +41,6 @@ export const DEFAULT_SETTINGS: TestSettings = {
     maxValue: 1000000000,
     minLength: 1,
     maxLength: 10,
-    alphabet: "abs",
     seed: "traceback",
     comparison: "exact",
 }

@@ -8,8 +8,10 @@ interface RunOptions {
     optimizedCode: string;
     referenceCode: string;
     settings: TestSettings;
-    onUpdate: (report: RunReport) => void;
+    onUpdate: (report: RunReport) => void; 
+    onTest: (result: TestCaseResult) => void;
     shouldStop: () => boolean;
+    resumeFrom?: RunReport | null;
 }
 
 function classify(
@@ -30,18 +32,20 @@ export function testSeedFor(seed: string, index: number): string{
 }
 
 export async function runDifferentialTests(opts: RunOptions): Promise<RunReport> {
-    const { optimizedCode, referenceCode, settings, onUpdate,shouldStop } = opts;
-    let report: RunReport = {
-        totalTests: settings.testCount,
-        completed: 0,
-        passed: 0,
-        finished: false,
-        stoppedByUser: false,
-        comparison: settings.comparison,
-        failure: null,
-    };
+    const { optimizedCode, referenceCode, settings, onUpdate, onTest,shouldStop, resumeFrom } = opts;
+    let report: RunReport = resumeFrom
+        ? { ...resumeFrom, finished: false, stoppedByUser: false }
+        : {
+            totalTests: settings.testCount,
+            completed: 0,
+            passed: 0,
+            finished: false,
+            stoppedByUser: false,
+            comparison: settings.comparison,
+            failure: null,
+        };
     onUpdate (report);
-    for (let index = 1; index <= settings.testCount; index++) {
+    for (let index = report.completed + 1; index <= settings.testCount; index++) {
         if (shouldStop()){
             report = { ...report, finished: true, stoppedByUser: true };
             onUpdate(report);
@@ -57,7 +61,8 @@ export async function runDifferentialTests(opts: RunOptions): Promise<RunReport>
 
         const verdict = classify(optimized, reference, settings);
         const result: TestCaseResult = { index, testSeed, input, verdict, optimized, reference };
-
+        onTest(result);
+        
         if (verdict === "pass") {
             report = { ...report, completed: index, passed: report.passed + 1};
             onUpdate(report);

@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import type { RunState } from "@/types";
+import VoiceButton from "../voice/voiceButton";
+import type { VoiceCommand } from "@/lib/speech";
 
 interface TopBarProps {
     projectName: string;
@@ -10,6 +12,8 @@ interface TopBarProps {
     onRun: () => void;
     onStop: () => void;
     onSave: () => void;
+    onVoiceCommand: (command: VoiceCommand) => void;
+    canResume: boolean;
 }
 
 export default function TopBar({
@@ -19,6 +23,8 @@ export default function TopBar({
     onRun,
     onStop,
     onSave,
+    onVoiceCommand,
+    canResume,
 }: TopBarProps) {
     const running = runState === "running";
 
@@ -34,37 +40,31 @@ export default function TopBar({
                aria-label="Project name"
                className="w-64 rounded-md border border-transparent bg-transparent px-2 py-1 text-sm text-zinc-200 hover:border-zinc-700 focus:border-emerald-500 focus:outline-none"
             />
-
+            
             <div className="ml-auto flex items-center gap-2">
-                <button
-                    disabled
-                    title="Voice commands arrive on Day 4"
-                    className="rounded-md border border-zinc-800 px-3 py-1.5 text-sm text-zinc-500"
-                    >
-                    🎙 Voice
-                </button>
+                <VoiceButton onCommand={onVoiceCommand}/>
                 <button
                     onClick={onSave}
                     className="rounded-md border border-zinc-700 px-3 py-1.5 text-sm text-zinc-200 hover:bg-zinc-800"
-                    >
-                    💾 Save
+                >
+                    Save session
                 </button>
-                    {running ? (
-                        <button
-                            onClick={onStop}
-                            className="rounded-md bg-red-500 px-4 py-1.5 text-sm font-semibold text-white hover:bg-red-400"
-                            >
-                            ⏹ Stop
-                        </button>
-                    ) : (
-                        <button
-                            onClick={onRun}
-                            className="rounded-md bg-emerald-500 px-4 py-1.5 text-sm font-semibold text-zinc-950 hover:bg-emerald-400"
-                            >
-                            ▶ Run tests
-                        </button>
-                    )}
-                    </div>
-                </header>
+                {running ? (
+                    <button
+                        onClick={onStop}
+                        className="rounded-md bg-red-500 px-4 py-1.5 text-sm font-semibold text-white hover:bg-red-400"
+                    >
+                        Stop
+                    </button>
+                ): (
+                    <button
+                        onClick={onRun}
+                        className="rounded-md bg-emerald-500 px-4 py-1.5 text-sm font-semibold text-zinc-950 hover:bg-emerald-400"                    
+                    >
+                        {canResume ? "Resume tests" : "Run tests"}
+                    </button>
+                )}
+            </div>
+        </header>
     );
 }

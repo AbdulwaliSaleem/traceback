@@ -1,8 +1,6 @@
-import { exportTraceState } from "next/dist/trace";
-
 export type ComparisonMode = "exact" | "ignore-whitespace";
 
-export type GeneratorKind = "integer" | "array" | "string";
+export type GeneratorKind = "integer" | "array";
 
 export interface TestSettings {
     generator: GeneratorKind;
@@ -11,7 +9,6 @@ export interface TestSettings {
     maxValue: number;
     minLength: number;
     maxLength: number;
-    alphabet: string;
     seed: string;
     comparison: ComparisonMode;
 }
@@ -74,4 +71,24 @@ export interface RunReport {
     stoppedByUser: boolean;
     comparison: ComparisonMode;
     failure: TestCaseResult | null;
+}
+
+export type RowVerdict = Verdict | "not-run";
+
+export interface TestRow { 
+    index: number;
+    testSeed: string;
+    input: string;
+    verdict: RowVerdict;
+}
+
+export interface SavedSession { 
+    id: string;
+    projectId: string;
+    createdAt: number;
+    optimizedCode: string;
+    referenceCode: string;
+    settings: TestSettings;
+    report: RunReport | null;
+    rows: TestRow[];
 }

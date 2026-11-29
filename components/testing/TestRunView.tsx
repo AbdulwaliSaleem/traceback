@@ -17,12 +17,12 @@ const HEADLINES: Record<Exclude<Verdict, "pass">, { text: string; hint: string; 
     },
     "optimized-error": {
         text: "Optimized solution failed",
-        hint: "It did not finish normally (compile error, cash or time limit). See the details below.",
+        hint: "It did not finish normally (compile error, crash or time limit). See the details below.",
         color: "text-orange-400",
     },
     "reference-error": {
         text: "Reference solution failed",
-        hint: "Your trusted soltution failed, so the result can't be judged. Check the reference code or the test settings (maybe the input is too big for brute force).",
+        hint: "Your trusted solution failed, so the result can't be judged. Check the reference code or the test settings (maybe the input is too big for brute force).",
         color: "text-amber-400",
     },
     "service-error": {
@@ -35,7 +35,7 @@ const HEADLINES: Record<Exclude<Verdict, "pass">, { text: string; hint: string; 
 function SideResult({ title, dot, result }: { title: string; dot: string; result: ExecutionResult }){
     const body=
         result.status === "ok" 
-            ? result.stdout || "(np output)"
+            ? result.stdout || "(no output)"
             : [result.message, result.compileOutput, result.stderr].filter(Boolean).join("\n\n");
     return (
         <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -57,7 +57,7 @@ function SideResult({ title, dot, result }: { title: string; dot: string; result
 export default function TestRunView({ report, running, onUseAsInput}: TestRunViewProps) {
     if (!report){
         return (
-            <p className="Text-zinc-600">
+            <p className="text-zinc-600">
                 Press <span className="text-emerald-400">Run tests</span> to generate inputs and compare both solutions.
             </p>
         );
@@ -96,7 +96,7 @@ export default function TestRunView({ report, running, onUseAsInput}: TestRunVie
                 <div className="flex flex-col gap-3">
                     <div className="font-sans">
                         <p className={`text-sm font-semibold ${HEADLINES[failure.verdict].color}`}>
-                            {HEADLINES[failure.verdict].text} on test#{failure.index}
+                            {HEADLINES[failure.verdict].text} on test #{failure.index}
                         </p>
                         <p className="text-xs text-zinc-400">{HEADLINES[failure.verdict].hint}</p>
                     </div>

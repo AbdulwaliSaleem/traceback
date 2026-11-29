@@ -1,6 +1,3 @@
-import { hash } from "crypto";
-import { stat } from "fs";
-
 function hashSeed(seed: string): number{
     let h = 2166136261;
     for (let i=0;i<seed.length;i++){

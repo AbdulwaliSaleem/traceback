@@ -1,11 +1,12 @@
 "use client";
 
-import type { ExecutionResult, RunReport, RunState } from "@/types";
+import type { ExecutionResult, RunReport, RunState, TestRow } from "@/types";
 import StatusBadge from "./StatusBadge";
 import TestRunView from "../testing/TestRunView";
+import TestExplorer from "../testing/TestExplorer";
 
 export type Which = "optimized" | "reference";
-export type ResultsTab = "tests" | "single";
+export type ResultsTab = "tests" | "explorer" | "single";
 
 interface ResultsPanelProps {
     runState: RunState;
@@ -18,6 +19,10 @@ interface ResultsPanelProps {
     tab: ResultsTab;
     onTabChange: (tab: ResultsTab) => void;
     report: RunReport | null;
+    rows: TestRow[];
+    selectedRow: number | null;
+    onSelectRow: (row: TestRow) => void;
+    onPreview: () => void;
 }
 
 function Block({ title, text, tone}: {title: string; text: string; tone?: "error"}) {
@@ -82,6 +87,10 @@ export default function ResultsPanel({
     tab,
     onTabChange,
     report,
+    rows,
+    selectedRow,
+    onSelectRow,
+    onPreview,
 }: ResultsPanelProps) {
     const busy = runningWhich !== null;
     const running = runState === "running";
@@ -92,7 +101,7 @@ export default function ResultsPanel({
             tab === t ? "bg-zinc-800 text-zinc-100" : "text-zinc-500 hover:text-zinc-300" 
         }`;
     return (
-        <section className="flex h-72 shrink-0 border-t border-zinc-800 bg-zinc-950">
+        <section className="flex h-80 shrink-0 border-t border-zinc-800 bg-zinc-950">
            
             <div className="flex w-80 shrink-0 flex-col gap-2 border-r border-zinc-800 p-3">
                 <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
@@ -107,7 +116,7 @@ export default function ResultsPanel({
                 <div className="flex gap-2">
                     <button
                         onClick={() => onRunOnce("optimized")}
-                        disabled={busy}
+                        disabled={busy || running}
                         className="flex-1 rounded-md border border-emerald-700 px-2 py-1.5 text-xs text-emerald-300 hover:bg-emerald-950 disabled:opacity-50"
                     >
                         {runningWhich === "optimized" ? "Running…" : "Run optimized"}
@@ -115,33 +124,44 @@ export default function ResultsPanel({
                     
                     <button
                         onClick={() => onRunOnce("reference")}
-                        disabled={busy}
+                        disabled={busy || running}
                         className="flex-1 rounded-md border border-sky-700 px-2 py-1.5 text-xs text-sky-300 hover:bg-sky-950 disabled:opacity-50"
                     >
                         {runningWhich === "reference" ? "Running…" : "Run reference"}
                     </button>
                 </div>
             </div>
-            <div className="flex min-w-0 flex-1 flex-col gap-2 overflow-y-auto p-3 font-mono text-xs">
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-y-auto p-3 font-mono text-xs">
                 <div className="flex gap-1 font-sans">
                 <button className={tabClass("tests")} onClick={() => onTabChange("tests")}>
                     Test run
+                </button>
+                <button className={tabClass("explorer")} onClick={() => onTabChange("explorer")}>
+                    Explorer ({rows.length.toLocaleString()})
                 </button>
                 <button className={tabClass("single")} onClick={() => onTabChange("single")}>
                     Single run
                 </button>
                 </div>
-                {tab === "tests" ? (
+                {tab === "tests" && (
                     <TestRunView report={report} running={running} onUseAsInput={onStdinChange} />
-                ) : (
-                    <SingleRunView busy={busy} result={result} />
                 )}
+                {tab === "explorer" && (
+                    <TestExplorer
+                        rows={rows}
+                        selectedIndex={selectedRow}
+                        onSelect={onSelectRow}
+                        onPreview={onPreview}
+                        previewDisabled={running}
+                    />
+                )}
+                {tab === "single" && <SingleRunView busy={busy} result={result} />}
             </div>
 
             <div className="flex w-72 shrink-0 flex-col border-l border-zinc-800">
                 <header className="flex items-center gap-3 border-b border-zinc-800 px-3 py-2">
-                <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">Log</h2>
-                <span className="text-xs text-zinc-500">● {label}</span>
+                    <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">Log</h2>
+                    <span className="text-xs text-zinc-500">● {label}</span>
                 </header>
                 <div className="flex-1 overflow-y-auto px-3 py-2 font-mono text-xs text-zinc-400">
                 {log.length === 0 ? (
