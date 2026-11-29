@@ -30,8 +30,9 @@ export default function TopBar({
 
     return (
         <header className="flex h-14 shrink-0 items-center gap-4 border-b border-zinc-800 bg-zinc-950 px-4">
-            <Link href="/" className="font-mono text-sm font-bold tracking-widest text-emerald-400">
-                TRACEBACK
+            <Link href="/" className="flex shrink-0 items-center" aria-label="traceback home">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/traceback-logo.svg" alt="traceback" className="h-6 w-auto" />
             </Link>
 
             <input

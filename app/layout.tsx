@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
@@ -15,6 +15,11 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "TRACEBACK — Algorithm Debugging Lab",
   description: "Find, reproduce and shrink the input that breaks your C++ solution.",
+  manifest: "/site.webmanifest",
+};
+
+export const viewport: Viewport = {
+  themeColor: "#09090B",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

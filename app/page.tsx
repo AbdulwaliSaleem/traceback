@@ -12,9 +12,8 @@ export default function Home() {
     <main className="min-h-screen bg-zinc-950 text-zinc-100">
       <div className="mx-auto flex max-w-4xl flex-col gap-12 px-6 py-20">
         <div className="flex flex-col gap-5">
-          <span className="font-mono text-sm font-bold tracking-widest text-emerald-400">
-            TRACEBACK
-          </span>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/traceback-logo.svg" alt="traceback" className="h-10 w-auto self-start" />
           <h1 className="text-4xl font-bold leading-tight sm:text-5xl">
             Don&apos;t just get Wrong Answer.
             <br />
