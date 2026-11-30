@@ -42,6 +42,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
                 >
                     <option value="integer">Single integer</option>
                     <option value="array">Array: n, then n integers</option>
+                    <option value="string">String: n, then n characters</option>
                 </select>
             </Field>
 
@@ -56,6 +57,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
                     onChange={(e) => set("testCount", Number(e.target.value))}
                 />
             </Field>
+                {settings.generator !== "string" && (
                 <div className="grid grid-cols-2 gap-2">
                     <Field label="Min value">
                         <input
@@ -76,7 +78,18 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
                         />
                     </Field>
                 </div>
-                {settings.generator === "array" && (
+                )}
+                {settings.generator === "string" && (
+                    <Field label="Alphabet (characters to use)">
+                        <input
+                            className={`${inputClass} font-mono`}
+                            disabled={disabled}
+                            value={settings.alphabet ?? "abc"}
+                            onChange={(e) => set("alphabet", e.target.value)}
+                        />
+                    </Field>
+                )}
+                {(settings.generator === "array" || settings.generator === "string") && (
                     <div className="grid grid-cols-2 gap-2">
                         <Field label="Min length">
                             <input

@@ -11,7 +11,7 @@ import { executeCpp } from "@/lib/execute-client";
 import { generateInput, validateSettings } from "@/lib/generator";
 import { createRng } from "@/lib/random";
 import { runDifferentialTests, testSeedFor } from "@/lib/testing-engine";
-import { minimizeArrayInput } from "@/lib/minimizer";
+import { minimizeInput } from "@/lib/minimizer";
 import {
     deleteProject,
     deleteSession,
@@ -295,7 +295,7 @@ export default function Workspace() {
         setMinimize({ status: "running", result: null });
         addLog(`Minimizing the input of test #${failure.index}...`);
 
-        const result = await minimizeArrayInput ({
+        const result = await minimizeInput ({
             input: failure.input,
             target: failure.verdict,
             optimized: failure.optimized,
@@ -308,11 +308,14 @@ export default function Workspace() {
         });
         if (!result) {
             setMinimize({ status: "unsupported", result: null });
-            addLog ("Minimizing only works for array inputs.");
+            addLog ("Couldn't read the failing input in the expected format, so it can't be minimized.");
             return;
         }
         setMinimize ({ status: "done", result });
-        addLog (`Minimized: ${result.originalLength} → ${result.minimizedLength} numbers in ${result.attempts} attempts.${result.stopReason ? " " + result.stopReason : ""}`);
+        const change = result.unit === "value"
+            ? `value ${result.originalLength} → ${result.minimizedLength}`
+            : `${result.originalLength} → ${result.minimizedLength} ${result.unit}`;
+        addLog (`Minimized: ${change} in ${result.attempts} attempts.${result.stopReason ? " " + result.stopReason : ""}`);
     }
 
     async function handleDeleteProject(project: Project) {

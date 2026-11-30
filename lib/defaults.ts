@@ -43,6 +43,7 @@ export const DEFAULT_SETTINGS: TestSettings = {
     maxLength: 10,
     seed: "traceback",
     comparison: "exact",
+    alphabet: "abc",
 }
 
 export function createProject(name: string): Project {

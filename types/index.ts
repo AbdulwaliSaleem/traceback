@@ -1,6 +1,6 @@
 export type ComparisonMode = "exact" | "ignore-whitespace";
 
-export type GeneratorKind = "integer" | "array";
+export type GeneratorKind = "integer" | "array" | "string";
 
 export interface TestSettings {
     generator: GeneratorKind;
@@ -11,6 +11,7 @@ export interface TestSettings {
     maxLength: number;
     seed: string;
     comparison: ComparisonMode;
+    alphabet?: string;
 }
                       
 export interface Project {
@@ -105,6 +106,8 @@ export interface MinimizeResult{
     reference: ExecutionResult;
     finished: boolean;
     stopReason: string;
+    /** "value": integer input, where the lengths hold the integer itself. */
+    unit?: "numbers" | "characters" | "value";
 }
 
 export interface MinimizeState {

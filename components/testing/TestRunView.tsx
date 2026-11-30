@@ -77,7 +77,9 @@ function MinimizePanel({
                 <span className="text-xs font-semibold text-zinc-300">Minimized counterexample</span>
                 { r && (
                     <span className="text-xs text-zinc-500">
-                        {r.originalLength} → {r.minimizedLength} numbers • {r.attempts} attempts
+                        {r.unit === "value"
+                            ? `value ${r.originalLength} → ${r.minimizedLength}`
+                            : `${r.originalLength} → ${r.minimizedLength} ${r.unit ?? "numbers"}`} • {r.attempts} attempts
                     </span>
                 )}
                 <button
@@ -93,12 +95,12 @@ function MinimizePanel({
             </div>
             {minimize.status === "idle" && (
                 <p className="font-sans text-xs text-zinc-500">
-                    Shrinks the failling array by removing chunks, keeping each change only if it still fails.
+                    Shrinks the failing input (removes chunks of an array or string, or moves a single integer toward 0), keeping each change only if it still fails.
                 </p>
             )}
             {minimize.status === "unsupported" && (
                 <p className="font-sans text-xs text-amber-400">
-                    Minimizing only works for the array input type (&quot;n, then n integers&quot;).
+                    Could not read the failing input in the format the input type expects, so it cannot be minimized.
                 </p>
             )}
                 {running && <p className="font-sans text-xs text-amber-400">Minimizing… each attempt runs both programs.</p>}
