@@ -14,7 +14,7 @@ interface RunOptions {
     resumeFrom?: RunReport | null;
 }
 
-function classify(
+export function classify(
     optimized: ExecutionResult,
     reference: ExecutionResult,
     settings: TestSettings,

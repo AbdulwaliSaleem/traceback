@@ -1,6 +1,6 @@
 "use client";
 
-import type { ExecutionResult, RunReport, RunState, TestRow } from "@/types";
+import type { ExecutionResult, MinimizeState, RunReport, RunState, TestRow } from "@/types";
 import StatusBadge from "./StatusBadge";
 import TestRunView from "../testing/TestRunView";
 import TestExplorer from "../testing/TestExplorer";
@@ -23,6 +23,8 @@ interface ResultsPanelProps {
     selectedRow: number | null;
     onSelectRow: (row: TestRow) => void;
     onPreview: () => void;
+    minimize: MinimizeState;
+    onMinimize: () => void;
 }
 
 function Block({ title, text, tone}: {title: string; text: string; tone?: "error"}) {
@@ -91,6 +93,8 @@ export default function ResultsPanel({
     selectedRow,
     onSelectRow,
     onPreview,
+    minimize,
+    onMinimize,
 }: ResultsPanelProps) {
     const busy = runningWhich !== null;
     const running = runState === "running";
@@ -144,7 +148,7 @@ export default function ResultsPanel({
                 </button>
                 </div>
                 {tab === "tests" && (
-                    <TestRunView report={report} running={running} onUseAsInput={onStdinChange} />
+                    <TestRunView report={report} running={running} onUseAsInput={onStdinChange} minimize={minimize} onMinimize={onMinimize} />
                 )}
                 {tab === "explorer" && (
                     <TestExplorer

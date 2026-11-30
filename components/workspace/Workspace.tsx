@@ -11,6 +11,7 @@ import { executeCpp } from "@/lib/execute-client";
 import { generateInput, validateSettings } from "@/lib/generator";
 import { createRng } from "@/lib/random";
 import { runDifferentialTests, testSeedFor } from "@/lib/testing-engine";
+import { minimizeArrayInput } from "@/lib/minimizer";
 import {
     deleteProject,
     deleteSession,
@@ -22,6 +23,7 @@ import {
 import type { VoiceCommand } from "@/lib/speech";
 import type {
     ExecutionResult,
+    MinimizeState,
     Project,
     RunReport,
     RunState,
@@ -53,6 +55,9 @@ export default function Workspace() {
 
     const [rows, setRows] = useState<TestRow[]>([]);
     const [selectedRow, setSelectedRow] = useState<number | null>(null);
+
+    const [minimize, setMinimize] = useState<MinimizeState>({ status: "idle", result: null });
+    const cancelMinimize = useRef(false);
 
     useEffect(() => {
         let cancelled = false;
@@ -146,6 +151,10 @@ export default function Workspace() {
 
     async function handleRun() {
         if (runState === "running") return;
+        if (minimize.status === "running") {
+            addLog("Wait for minimizing to finish, or cancel it.");
+            return;
+        }
         const problem = validateSettings(active.settings);
         if (problem) {
             addLog(`Can't start: ${problem}`);
@@ -163,6 +172,7 @@ export default function Workspace() {
         } else {
             setRows([]);
             setSelectedRow(null);
+            setMinimize({ status: "idle", result: null });
             addLog(`Started: ${active.settings.testCount} tests, seed "${active.settings.seed}"`);
         }
 
@@ -248,6 +258,7 @@ export default function Workspace() {
             settings: active.settings,
             report,
             rows,
+            minimized: minimize.result,
         };
         try {
             await saveSession(session);
@@ -260,10 +271,48 @@ export default function Workspace() {
 
     function handleOpenSession(session: SavedSession) {
         setReport(session.report);
+        setMinimize(
+            session.minimized
+                ?{ status: "done", result: session.minimized }
+                : { status: "idle", result: null },
+        );
         setRows(session.rows);
         setSelectedRow(null);
         setTab(session.report ? "tests" : "explorer");
         addLog(`Opened session from ${new Date(session.createdAt).toLocaleString()}.`);
+    }
+
+    async function handleMinimize() {
+        if (minimize.status === "running"){
+            cancelMinimize.current = true;
+            addLog("Cancelling minimizing after the current attempt...");
+            return;
+        }
+        const failure = report?.failure;
+        if (!failure || runState === "running") return;
+
+        cancelMinimize.current = false;
+        setMinimize({ status: "running", result: null });
+        addLog(`Minimizing the input of test #${failure.index}...`);
+
+        const result = await minimizeArrayInput ({
+            input: failure.input,
+            target: failure.verdict,
+            optimized: failure.optimized,
+            reference: failure.reference,
+            optimizedCode: active.optimizedCode,
+            referenceCode: active.referenceCode,
+            settings: active.settings,
+            onProgress: (r) => setMinimize({ status: "running", result: r }),
+            shouldStop: () => cancelMinimize.current,
+        });
+        if (!result) {
+            setMinimize({ status: "unsupported", result: null });
+            addLog ("Minimizing only works for array inputs.");
+            return;
+        }
+        setMinimize ({ status: "done", result });
+        addLog (`Minimized: ${result.originalLength} → ${result.minimizedLength} numbers in ${result.attempts} attempts.${result.stopReason ? " " + result.stopReason : ""}`);
     }
 
     async function handleDeleteProject(project: Project) {
@@ -384,6 +433,8 @@ export default function Workspace() {
                 selectedRow={selectedRow}
                 onSelectRow={handleSelectRow}
                 onPreview={handlePreview}
+                minimize={minimize}
+                onMinimize={handleMinimize}
             />
         </div>
     );

@@ -91,4 +91,23 @@ export interface SavedSession {
     settings: TestSettings;
     report: RunReport | null;
     rows: TestRow[];
+    minimized?: MinimizeResult | null;
+}
+
+export interface MinimizeResult{
+    originalInput: string;
+    minimizedInput: string;
+    originalLength: number;
+    minimizedLength: number;
+    attempts: number;
+    verdict: Verdict;
+    optimized:ExecutionResult;
+    reference: ExecutionResult;
+    finished: boolean;
+    stopReason: string;
+}
+
+export interface MinimizeState {
+    status: "idle" | "running" | "done" | "unsupported";
+    result: MinimizeResult | null;
 }
